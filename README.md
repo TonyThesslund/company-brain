@@ -50,7 +50,35 @@ The server-side system runs on three Proxmox LXC containers. The client talks on
 
 ## Workflow
 
-- Every piece of work starts from a GitHub issue
-- Create a branch from the issue (`gh issue develop <number> --checkout`)
-- Open a pull request into `main` with `Closes #<number>` in the description
-- At least one teammate reviews before merging
+Every piece of work starts from a GitHub issue. Nobody pushes directly to `main`; all changes go through a pull request.
+
+### Branches
+
+- Prefix the branch with its type, then the issue number and a short description:
+  - `feat/<issue>-short-description` for new features, e.g. `feat/12-customer-search`
+  - `fix/<issue>-short-description` for bug fixes, e.g. `fix/15-laptop-lookup-404`
+  - `docs/<issue>-short-description` for documentation-only changes
+- Create it from the issue with a custom name: `gh issue develop <number> --name feat/<number>-short-description --checkout`
+
+### Commit messages
+
+Write a short summary in the imperative mood, followed by the issue number in parentheses: `<Summary> (#<issue>)`.
+
+- Examples: `Add README.md (#8)`, `Add customer search endpoint (#12)`, `Fix 404 for unknown device ID (#15)`
+- Start with a capital letter and leave out the trailing period
+
+### Pull requests
+
+- One feature (or fix) per PR. Split unrelated changes into separate PRs.
+- Put `Closes #<number>` in the description so the issue closes when the PR merges
+- Review and merge rules are enforced by branch protection on `main`
+
+### Code style and formatting
+
+| Part | Formatter | Linter | Notes |
+|---|---|---|---|
+| API (Python) | Ruff (`ruff format`) | Ruff (`ruff check`) | Type hints on public functions |
+| Client (TypeScript / React) | Prettier | ESLint | Strict TypeScript (`"strict": true`); every API response has a type, so mismatched field names fail at compile time |
+| Client (Tauri, Rust) | `rustfmt` (`cargo fmt`) | Clippy (`cargo clippy`) | |
+
+Each part keeps its tool configuration in its own directory (`api/pyproject.toml`, `client/` config files). Run the formatter before you commit.
