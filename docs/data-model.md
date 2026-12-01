@@ -10,7 +10,7 @@ The PostgreSQL schema for Company Brain. The schema and the import script are bu
 | `laptops` | 12 | `data/sample/laptops.csv` |
 | `tickets` | 9 | `data/sample/support-tickets.json` |
 | `agreements` | 4 | `data/sample/agreement-index.csv` + `data/agreements/*.pdf` |
-| `guides` | 7 | `data/guides/**/*.md` (front matter) |
+| `guides` | 8 | `data/guides/**/*.md` (front matter) |
 | `guide_sections` | 15 | `data/guides/**/*.md` (`##` sections) |
 | `loan_devices` *(optional)* | 4 | `data/optional/loan-inventory.csv` |
 
@@ -92,12 +92,39 @@ erDiagram
 
 `loan_devices` has no relationships. It is a stock snapshot, not linked to customers or tickets.
 
+## ID formats
+
+The same IDs are used in the sample data, the database, the API and the client. The sample IDs are the primary keys (`text`). There are no surrogate integer keys behind them.
+
+| Record | Format | Pattern | Examples |
+|---|---|---|---|
+| Customer | `CUST-` + 3 digits | `^CUST-[0-9]{3,}$` | `CUST-001`, `CUST-002` |
+| Laptop | `LT-` + 4 digits | `^LT-[0-9]{4,}$` | `LT-1031`, `LT-1042` |
+| Ticket | `HD-` + 3 digits | `^HD-[0-9]{3,}$` | `HD-206`, `HD-230` |
+| Agreement | `AGR-` + customer number + `-` + start year, plus a letter if the customer has more than one agreement starting that year | `^AGR-[0-9]{3,}-[0-9]{4}[A-Z]?$` | `AGR-001-2026`, `AGR-002-2026A`, `AGR-002-2026B` |
+| Guide | `GUIDE-` + 3 digits, shared by all versions of the guide | `^GUIDE-[0-9]{3,}$` | `GUIDE-101`, `GUIDE-106` |
+| Loan device *(optional)* | `LOAN-` + 3 digits | `^LOAN-[0-9]{3,}$` | `LOAN-301` |
+
+The digit counts are minimums (`{3,}`), so the numbers can grow past `999` without changing the format.
+
+### Rules
+
+The client routes on these IDs (e.g. `/customers/CUST-002`, `/laptops/LT-1042`, `/guides/GUIDE-101`), so every ID must be:
+
+- **Stable:** an ID never changes once created, and is never reused for another record. The sample data is never renumbered.
+- **URL-safe:** only uppercase letters, digits and hyphens, so IDs can go into a URL without encoding. A `CHECK` with the pattern above enforces this on each ID column.
+- **Case-sensitive:** `LT-1042` and `lt-1042` are different values. PostgreSQL compares `text` case-sensitively by default, and API paths must use the exact ID. All IDs are uppercase, so a search box may uppercase what the user types before looking it up.
+- **Opaque:** don't read meaning out of an ID. The agreement ID contains the customer number and year, and laptop numbers happen to be grouped by customer, but code must always use the `customer_id` and `valid_from` columns, never parse the ID.
+
+**New IDs** take the next unused number for their prefix (e.g. the next customer is `CUST-004`).
+
+### Changes from issue #6
+
+The issue suggested `TCK-0001`, `AGR-001` and `GUIDE-001`. The sample data already uses `HD-206`, `AGR-002-2026B` and `GUIDE-101`, and the IDs appear in the PDFs, guides and handover notes as well as the CSV and JSON files. Renumbering would break those references, so the formats above follow the sample data instead.
+
 ## Design decisions
 
-- **Sample IDs are the primary keys.** Customers, laptops, tickets, agreements and loan devices use their sample IDs (`CUST-002`, `LT-1042`, `HD-218`, `AGR-002-2026B`, `LOAN-301`) as `text` primary keys. There are no surrogate integer keys behind them. The client routes on these IDs (e.g. `/laptops/LT-1042`), so they must be:
-  - **Stable:** IDs never change, and the sample data is never renumbered.
-  - **URL-safe:** only uppercase letters, digits and hyphens. A `CHECK (... ~ '^[A-Z0-9-]+$')` on each ID column enforces this.
-  - **Case-sensitive:** `LT-1042` and `lt-1042` are different values. PostgreSQL compares `text` case-sensitively by default, so lookups must use the exact ID.
+- **Sample IDs are the primary keys.** Customers, laptops, tickets, agreements and loan devices use their sample IDs as `text` primary keys. See [ID formats](#id-formats).
 - **Guides are the exception.** One `guide_id` has several versions, so `guide_id` can't be the primary key on its own. Each version row gets a surrogate `id`, used only inside the database (by `guide_sections`). The client still routes on `guide_id` (e.g. `/guides/GUIDE-101`), which follows the same ID rules and resolves to the published version.
 - **`tickets.device_id` is nullable.** Account and sign-in tickets (e.g. `HD-210`) have no device.
 - **A ticket's laptop must belong to the ticket's customer.** This is enforced with a composite foreign key `(device_id, customer_id) → laptops(device_id, customer_id)`. With the default `MATCH SIMPLE`, the check is skipped when `device_id` is null.
@@ -231,14 +258,14 @@ The data is a snapshot, not live stock. The guides and agreements say a technici
 
 ```sql
 CREATE TABLE customers (
-    customer_id       text PRIMARY KEY CHECK (customer_id ~ '^[A-Z0-9-]+$'),
+    customer_id       text PRIMARY KEY CHECK (customer_id ~ '^CUST-[0-9]{3,}$'),
     organisation_name text NOT NULL,
     support_email     text NOT NULL,
     site              text NOT NULL
 );
 
 CREATE TABLE laptops (
-    device_id        text PRIMARY KEY CHECK (device_id ~ '^[A-Z0-9-]+$'),
+    device_id        text PRIMARY KEY CHECK (device_id ~ '^LT-[0-9]{4,}$'),
     customer_id      text NOT NULL REFERENCES customers,
     manufacturer     text NOT NULL,
     model            text NOT NULL,
@@ -250,7 +277,7 @@ CREATE TABLE laptops (
 );
 
 CREATE TABLE tickets (
-    ticket_id   text PRIMARY KEY CHECK (ticket_id ~ '^[A-Z0-9-]+$'),
+    ticket_id   text PRIMARY KEY CHECK (ticket_id ~ '^HD-[0-9]{3,}$'),
     customer_id text NOT NULL REFERENCES customers,
     device_id   text,
     opened_at   timestamptz NOT NULL,
@@ -263,7 +290,7 @@ CREATE TABLE tickets (
 );
 
 CREATE TABLE agreements (
-    agreement_id  text PRIMARY KEY CHECK (agreement_id ~ '^[A-Z0-9-]+$'),
+    agreement_id  text PRIMARY KEY CHECK (agreement_id ~ '^AGR-[0-9]{3,}-[0-9]{4}[A-Z]?$'),
     customer_id   text NOT NULL REFERENCES customers,
     title         text NOT NULL,
     support_plan  text NOT NULL,
@@ -277,7 +304,7 @@ CREATE TABLE agreements (
 
 CREATE TABLE guides (
     id              integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    guide_id        text NOT NULL CHECK (guide_id ~ '^[A-Z0-9-]+$'),
+    guide_id        text NOT NULL CHECK (guide_id ~ '^GUIDE-[0-9]{3,}$'),
     version         text NOT NULL,
     title           text NOT NULL,
     status          text NOT NULL CHECK (status IN ('draft', 'published', 'archived')),
@@ -307,7 +334,7 @@ CREATE INDEX agreements_customer_idx ON agreements (customer_id);
 
 -- Optional for now: create only if loan stock is in scope
 CREATE TABLE loan_devices (
-    loan_device_id  text PRIMARY KEY CHECK (loan_device_id ~ '^[A-Z0-9-]+$'),
+    loan_device_id  text PRIMARY KEY CHECK (loan_device_id ~ '^LOAN-[0-9]{3,}$'),
     model           text NOT NULL,
     pickup_site     text NOT NULL,
     status          text NOT NULL CHECK (status IN ('available', 'reserved', 'in_use', 'in_repair')),
