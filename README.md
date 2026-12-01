@@ -19,7 +19,7 @@ A support technician can:
 ## Architecture
 
 ```
-Client (desktop) ──HTTPS──> LXC 1: Nginx ──HTTP──> LXC 2: Backend API ──SQL──> LXC 3: PostgreSQL
+Client (desktop) ──HTTP───> LXC 1: Nginx ──HTTP──> LXC 2: Backend API ──SQL──> LXC 3: PostgreSQL
                             reverse proxy          FastAPI                    records, guides,
                                                                               agreement PDFs
 ```
