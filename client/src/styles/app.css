@@ -120,3 +120,23 @@ ul.list > li {
 .error {
   color: #b42318;
 }
+
+.flag-current,
+.flag-expired {
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 2px 8px;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+
+.flag-current {
+  color: #05603a;
+  background: #d1fadf;
+}
+
+.flag-expired {
+  color: #6b7280;
+  background: #eceff3;
+}
