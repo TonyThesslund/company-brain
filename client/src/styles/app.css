@@ -140,3 +140,35 @@ ul.list > li {
   color: #6b7280;
   background: #eceff3;
 }
+
+.ask-answer {
+  margin-top: 24px;
+  padding: 16px;
+  background: white;
+  border: 1px solid #d9dee3;
+  border-radius: 6px;
+}
+
+.ask-answer h3 {
+  margin-top: 0;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6b7280;
+}
+
+.ask-answer h3 + p {
+  margin-top: 4px;
+  line-height: 1.55;
+}
+
+.source-type {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #0b63ce;
+  background: #e8f1fd;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
