@@ -49,6 +49,24 @@ Read from environment variables, or from `.env` in the working directory:
 | `DATABASE_URL` | PostgreSQL connection string. Required. |
 | `CORS_ORIGINS` | Comma-separated origins allowed to call the API: the Vite dev server and the Tauri app. See `.env.example`. |
 
+## Tests
+
+The tests run against a real PostgreSQL database. At the start of each run, they drop its tables, run the migration and load the sample data with [`scripts/import_sample_data.py`](../scripts/README.md). Today's date is fixed to Friday 2026-11-20, the day of the spec scenario, so agreement `validity` doesn't change over time.
+
+Create the test database once (with the local Docker database from above):
+
+```sh
+docker exec company-brain-db createdb -U company_brain company_brain_test
+```
+
+Then, from `api/` with the virtual environment active:
+
+```sh
+pytest
+```
+
+The tests use `postgresql://company_brain:change-me@127.0.0.1:5432/company_brain_test` by default. Set `TEST_DATABASE_URL` to use another database. **Its name must end in `_test`**, because the tests drop all its tables.
+
 ## Formatting and linting
 
 ```sh

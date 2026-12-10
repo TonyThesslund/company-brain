@@ -17,7 +17,8 @@ dependencies = [
 dev = [
     "ruff>=0.6",
     "pytest>=8",
-    "httpx>=0.27",
+    # Used by FastAPI's TestClient (Starlette prefers httpx2 over the older httpx)
+    "httpx2>=2.18",
 ]
 
 [build-system]
