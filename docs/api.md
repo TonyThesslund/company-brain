@@ -133,7 +133,7 @@ Returned by guide search.
 
 - `version` is a string (`"2.0"`), not a number.
 - `body_md` is the guide's Markdown without the front matter and without the `# Title` line, because `title` is its own field.
-- **Links to other guides** in `body_md` are `/guides/{guide_id}` (e.g. `/guides/GUIDE-103`). The client already opens links starting with `/` as in-app routes. The sample files link by file name (`after-hours-support.md`), so these links have to be rewritten, either by the import script or by the API. Which one does it is still open in the [data model](data-model.md#open-questions), but the API's output is fixed by this rule.
+- **Links to other guides** in `body_md` are `/guides/{guide_id}` (e.g. `/guides/GUIDE-103`). The client already opens links starting with `/` as in-app routes. The sample files link by file name (`after-hours-support.md`). The import script rewrites these links when it loads the guides (see [data model](data-model.md#design-decisions)), so the API returns `body_md` as stored.
 - Only the **published** version is returned. Drafts and archived versions are never returned.
 
 ## Endpoints
