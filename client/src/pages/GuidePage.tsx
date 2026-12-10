@@ -59,7 +59,7 @@ export default function GuidePage() {
       <p className="muted">
         {guide.guide_id} · version {guide.version} · {guide.status}
       </p>
-      <MarkdownContent content={guide.content} />
+      <MarkdownContent content={guide.body_md} />
     </div>
   )
 }

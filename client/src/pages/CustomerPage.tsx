@@ -1,19 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import {
-  getCustomer,
-  getCustomerAgreements,
-  getCustomerLaptops,
-  getCustomerTickets,
-} from '../api'
+import { getCustomer, getCustomerAgreements, getCustomerLaptops, getCustomerTickets } from '../api'
 import AgreementList from '../components/AgreementList'
 import TicketList from '../components/TicketList'
-import type { Agreement, Customer, LaptopWithCustomer, Ticket } from '../types/api'
+import { laptopStatusLabel } from '../labels'
+import type { Agreement, Customer, Laptop, Ticket } from '../types/api'
 
 export default function CustomerPage() {
   const { customerId } = useParams<{ customerId: string }>()
   const [customer, setCustomer] = useState<Customer | null>(null)
-  const [laptops, setLaptops] = useState<LaptopWithCustomer[]>([])
+  const [laptops, setLaptops] = useState<Laptop[]>([])
   const [agreements, setAgreements] = useState<Agreement[]>([])
   const [tickets, setTickets] = useState<Ticket[]>([])
   const [loading, setLoading] = useState(true)
@@ -58,11 +54,10 @@ export default function CustomerPage() {
 
   return (
     <div>
-      <h2>{customer.organisation}</h2>
+      <h2>{customer.organisation_name}</h2>
       <p>Customer ID: {customer.customer_id}</p>
       <p>
-        Support contact:{' '}
-        <a href={`mailto:${customer.contact_email}`}>{customer.contact_email}</a>
+        Support contact: <a href={`mailto:${customer.support_email}`}>{customer.support_email}</a>
       </p>
       <p>Site: {customer.site}</p>
 
@@ -76,7 +71,7 @@ export default function CustomerPage() {
               <Link to={`/laptops/${laptop.device_id}`}>{laptop.device_id}</Link>{' '}
               {laptop.manufacturer} {laptop.model}{' '}
               <span className="muted">
-                ({laptop.status}, {laptop.operating_system})
+                ({laptopStatusLabel[laptop.status]}, {laptop.operating_system})
               </span>
             </li>
           ))}

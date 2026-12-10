@@ -122,7 +122,8 @@ ul.list > li {
 }
 
 .flag-current,
-.flag-expired {
+.flag-expired,
+.flag-upcoming {
   font-size: 12px;
   font-weight: 600;
   border-radius: 999px;
@@ -139,6 +140,11 @@ ul.list > li {
 .flag-expired {
   color: #6b7280;
   background: #eceff3;
+}
+
+.flag-upcoming {
+  color: #1849a9;
+  background: #d1e9ff;
 }
 
 .guide-content h1,

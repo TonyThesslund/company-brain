@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { searchCustomers, searchLaptops } from '../api'
+import { laptopStatusLabel } from '../labels'
 import type { Customer, LaptopWithCustomer } from '../types/api'
 
 export default function SearchPage() {
@@ -57,7 +58,7 @@ export default function SearchPage() {
       <input
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="For example: Coral Bay, CUST-002, or LT-1042"
+        placeholder="For example: West Quay, CUST-002, or LT-1042"
         autoFocus
       />
 
@@ -74,8 +75,10 @@ export default function SearchPage() {
           <ul className="list">
             {customers.map((customer) => (
               <li key={customer.customer_id}>
-                <Link to={`/customers/${customer.customer_id}`}>{customer.organisation}</Link>{' '}
-                <span className="muted">({customer.customer_id}, {customer.site})</span>
+                <Link to={`/customers/${customer.customer_id}`}>{customer.organisation_name}</Link>{' '}
+                <span className="muted">
+                  ({customer.customer_id}, {customer.site})
+                </span>
               </li>
             ))}
           </ul>
@@ -90,16 +93,12 @@ export default function SearchPage() {
               <li key={laptop.device_id}>
                 <Link to={`/laptops/${laptop.device_id}`}>{laptop.device_id}</Link>{' '}
                 {laptop.manufacturer} {laptop.model}{' '}
-                <span className="muted">({laptop.status})</span>
+                <span className="muted">({laptopStatusLabel[laptop.status]})</span>
                 <div>
                   Customer:{' '}
-                  {laptop.customer ? (
-                    <Link to={`/customers/${laptop.customer.customer_id}`}>
-                      {laptop.customer.organisation}
-                    </Link>
-                  ) : (
-                    <span className="muted">unknown</span>
-                  )}
+                  <Link to={`/customers/${laptop.customer.customer_id}`}>
+                    {laptop.customer.organisation_name}
+                  </Link>
                 </div>
               </li>
             ))}

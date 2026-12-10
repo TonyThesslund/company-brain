@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { searchGuides } from '../api'
-import type { Guide } from '../types/api'
+import type { GuideSummary } from '../types/api'
 
 export default function GuidesPage() {
   const [query, setQuery] = useState('')
-  const [guides, setGuides] = useState<Guide[]>([])
+  const [guides, setGuides] = useState<GuideSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -50,9 +50,7 @@ export default function GuidesPage() {
       {loading && <p>Searching...</p>}
       {error && <p className="error">Could not search guides: {error}</p>}
 
-      {!loading && !error && guides.length === 0 && (
-        <p>No published guides match that search.</p>
-      )}
+      {!loading && !error && guides.length === 0 && <p>No published guides match that search.</p>}
 
       {!loading && !error && guides.length > 0 && (
         <ul className="list">
