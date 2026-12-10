@@ -67,6 +67,16 @@ Every start reloads the sample data from `data/`. Stop with Ctrl+C, then `docker
 
 The stack is defined in `compose.yaml`. It's for local development and demos only. For working on the code with hot reload and running the tests, see `api/README.md`.
 
+## Team
+
+Each area has an owner, who decides how it's built and keeps its issues moving. Everyone still reviews and helps across areas.
+
+| Area | Owner |
+|---|---|
+| Frontend: the desktop client (`client/`) | [TM116](https://github.com/TM116) |
+| Backend: the API, database schema and sample data (`api/`, `data/`, `scripts/`) | [TonyThesslund](https://github.com/TonyThesslund) |
+| Infrastructure and deployment: the containers, CI and CD (`deploy/`, `.github/`) | [S4mppaaa](https://github.com/S4mppaaa) |
+
 ## Workflow
 
 Every piece of work starts from a GitHub issue. Nobody pushes directly to `main`; all changes go through a pull request.
