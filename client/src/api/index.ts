@@ -1,3 +1,12 @@
+export async function getAgreement(id: string): Promise<Agreement> {
+  if (isMockMode) {
+    const agreement = mock.agreements.find((a) => a.agreement_id === id)
+    if (!agreement) throw new Error(`No agreement found with ID ${id}`)
+    return agreement
+  }
+  return getJson<Agreement>(`/api/agreements/${id}`)
+}
+
 import type {
   Agreement,
   AskResponse,
