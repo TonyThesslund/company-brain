@@ -1,22 +1,25 @@
+// Mock data for VITE_USE_MOCK=true. The records are invented; #38 replaces them with the
+// sample data from data/. Agreement validity is fixed here, not worked out from today's date.
+
 import type { Agreement, Customer, Guide, Laptop, Ticket } from '../types/api'
 
 export const customers: Customer[] = [
   {
     customer_id: 'CUST-001',
-    organisation: 'Harbour Dental Clinic',
-    contact_email: 'it@harbourdental.example',
+    organisation_name: 'Harbour Dental Clinic',
+    support_email: 'it@harbourdental.example',
     site: 'Port Office',
   },
   {
     customer_id: 'CUST-002',
-    organisation: 'Coral Bay Accounting',
-    contact_email: 'support@coralbay.example',
+    organisation_name: 'Coral Bay Accounting',
+    support_email: 'support@coralbay.example',
     site: 'Main Street',
   },
   {
     customer_id: 'CUST-003',
-    organisation: 'Lighthouse Primary School',
-    contact_email: 'admin@lighthouse.example',
+    organisation_name: 'Lighthouse Primary School',
+    support_email: 'admin@lighthouse.example',
     site: 'North Campus',
   },
 ]
@@ -70,7 +73,7 @@ export const laptops: Laptop[] = [
     serial_number: '5CD1234XYZ',
     operating_system: 'Windows 10 Pro',
     site: 'North Campus',
-    status: 'in repair',
+    status: 'in_repair',
   },
   {
     device_id: 'LT-1078',
@@ -89,7 +92,7 @@ export const tickets: Ticket[] = [
     ticket_id: 'TCK-2001',
     customer_id: 'CUST-002',
     device_id: 'LT-1042',
-    date_opened: '2026-11-27',
+    opened_at: '2026-11-27T09:00:00+02:00',
     title: 'Laptop will not start',
     description: 'Power light blinks, no display output.',
     status: 'open',
@@ -99,7 +102,7 @@ export const tickets: Ticket[] = [
     ticket_id: 'TCK-2002',
     customer_id: 'CUST-002',
     device_id: null,
-    date_opened: '2026-10-14',
+    opened_at: '2026-10-14T09:00:00+03:00',
     title: 'Password reset for payroll portal',
     description: 'User locked out after too many attempts.',
     status: 'resolved',
@@ -109,17 +112,17 @@ export const tickets: Ticket[] = [
     ticket_id: 'TCK-2005',
     customer_id: 'CUST-002',
     device_id: 'LT-1043',
-    date_opened: '2026-12-01',
+    opened_at: '2026-12-01T09:00:00+02:00',
     title: 'Battery drains within an hour',
     description: 'Battery health reported at 61 percent.',
-    status: 'in progress',
+    status: 'open',
     resolution: null,
   },
   {
     ticket_id: 'TCK-2003',
     customer_id: 'CUST-003',
     device_id: 'LT-1077',
-    date_opened: '2026-09-30',
+    opened_at: '2026-09-30T09:00:00+03:00',
     title: 'Cracked screen',
     description: 'Screen cracked after a fall.',
     status: 'resolved',
@@ -129,7 +132,7 @@ export const tickets: Ticket[] = [
     ticket_id: 'TCK-2004',
     customer_id: 'CUST-001',
     device_id: 'LT-1088',
-    date_opened: '2026-11-05',
+    opened_at: '2026-11-05T09:00:00+02:00',
     title: 'Docking station not detected',
     description: 'External monitors do not wake from sleep.',
     status: 'resolved',
@@ -142,29 +145,45 @@ export const agreements: Agreement[] = [
     agreement_id: 'AGR-001',
     customer_id: 'CUST-002',
     title: 'Premium Support Agreement',
+    support_plan: 'Premium',
     valid_from: '2026-01-01',
-    valid_to: '2026-12-31',
+    valid_until: '2026-12-31',
+    validity: 'current',
+    loan_coverage: 'included',
+    pdf_url: '/api/agreements/AGR-001/pdf',
   },
   {
     agreement_id: 'AGR-002',
     customer_id: 'CUST-002',
     title: 'Standard Support Agreement',
+    support_plan: 'Standard',
     valid_from: '2025-01-01',
-    valid_to: '2025-12-31',
+    valid_until: '2025-12-31',
+    validity: 'expired',
+    loan_coverage: 'none',
+    pdf_url: '/api/agreements/AGR-002/pdf',
   },
   {
     agreement_id: 'AGR-003',
     customer_id: 'CUST-003',
     title: 'Standard Support Agreement',
+    support_plan: 'Standard',
     valid_from: '2026-03-01',
-    valid_to: '2027-02-28',
+    valid_until: '2027-02-28',
+    validity: 'current',
+    loan_coverage: 'on_request',
+    pdf_url: '/api/agreements/AGR-003/pdf',
   },
   {
     agreement_id: 'AGR-004',
     customer_id: 'CUST-001',
     title: 'Premium Support Agreement',
+    support_plan: 'Premium',
     valid_from: '2026-08-01',
-    valid_to: '2027-07-31',
+    valid_until: '2027-07-31',
+    validity: 'current',
+    loan_coverage: 'included',
+    pdf_url: '/api/agreements/AGR-004/pdf',
   },
 ]
 
@@ -172,11 +191,11 @@ export const guides: Guide[] = [
   {
     guide_id: 'G-001',
     title: 'After-hours support',
-    version: 3,
+    version: '3.0',
     status: 'published',
-    content: `# After-hours support
-
-Regular support hours are Monday to Friday, 08:00 to 17:00.
+    effective_from: '2026-10-01',
+    effective_until: null,
+    body_md: `Regular support hours are Monday to Friday, 08:00 to 17:00.
 
 ## Who handles requests
 
@@ -194,11 +213,11 @@ If the customer's agreement includes a loan laptop, follow the [Loan laptops](/g
   {
     guide_id: 'G-002',
     title: 'Loan laptops',
-    version: 2,
+    version: '2.0',
     status: 'published',
-    content: `# Loan laptops
-
-Some support agreements include a loan laptop while a device is being repaired.
+    effective_from: '2026-10-01',
+    effective_until: null,
+    body_md: `Some support agreements include a loan laptop while a device is being repaired.
 
 ## Before handing one out
 
@@ -216,11 +235,11 @@ Background reading: [Example IT site](https://example.com).
   {
     guide_id: 'G-003',
     title: 'Printer troubleshooting',
-    version: 1,
+    version: '1.0',
     status: 'draft',
-    content: `# Printer troubleshooting
-
-This guide is not finished yet.
+    effective_from: null,
+    effective_until: null,
+    body_md: `This guide is not finished yet.
 `,
   },
 ]

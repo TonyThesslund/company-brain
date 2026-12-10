@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getLaptop, getLaptopTickets } from '../api'
 import TicketList from '../components/TicketList'
+import { laptopStatusLabel } from '../labels'
 import type { LaptopWithCustomer, Ticket } from '../types/api'
 
 export default function LaptopPage() {
@@ -50,16 +51,14 @@ export default function LaptopPage() {
       <p>Serial number: {laptop.serial_number}</p>
       <p>Operating system: {laptop.operating_system}</p>
       <p>Site: {laptop.site}</p>
-      <p>Status: {laptop.status}</p>
-      {laptop.customer && (
-        <p>
-          Customer:{' '}
-          <Link to={`/customers/${laptop.customer.customer_id}`}>
-            {laptop.customer.organisation}
-          </Link>{' '}
-          <span className="muted">({laptop.customer.customer_id})</span>
-        </p>
-      )}
+      <p>Status: {laptopStatusLabel[laptop.status]}</p>
+      <p>
+        Customer:{' '}
+        <Link to={`/customers/${laptop.customer.customer_id}`}>
+          {laptop.customer.organisation_name}
+        </Link>{' '}
+        <span className="muted">({laptop.customer.customer_id})</span>
+      </p>
 
       <h3>Tickets for this laptop</h3>
       <TicketList tickets={tickets} emptyMessage="No tickets recorded for this laptop." />
