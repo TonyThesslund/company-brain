@@ -48,6 +48,25 @@ The server-side system runs on three Proxmox LXC containers. The client talks on
 | `docs/` | Architecture, API contract and data model |
 | `scripts/` | Helper scripts, such as the sample data import |
 
+## Run it locally
+
+The quickest way to run the whole stack (database, API and client) needs only [Docker Desktop](https://www.docker.com/products/docker-desktop/) and Git. It works on Windows, macOS (Intel and Apple Silicon) and Linux.
+
+```sh
+git clone https://github.com/TonyThesslund/company-brain.git
+cd company-brain
+docker compose up --build
+```
+
+The first start takes a few minutes. When it's running, open:
+
+- **Client:** http://localhost:5173
+- **API docs:** http://localhost:8000/api/docs
+
+Every start reloads the sample data from `data/`. Stop with Ctrl+C, then `docker compose down`. Add `-v` to `docker compose down` to also delete the database.
+
+The stack is defined in `compose.yaml`. It's for local development and demos only. For working on the code with hot reload and running the tests, see `api/README.md`.
+
 ## Workflow
 
 Every piece of work starts from a GitHub issue. Nobody pushes directly to `main`; all changes go through a pull request.

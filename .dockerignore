@@ -1,0 +1,12 @@
+# Build context for api/Dockerfile is the repository root. Keep it small.
+.git
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.env
+client
+data
+docs
+deploy
