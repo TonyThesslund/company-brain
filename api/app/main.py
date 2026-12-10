@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.db import create_pool
-from app.routers import agreements, customers, health, laptops
+from app.routers import agreements, customers, guides, health, laptops
 
 
 def create_app() -> FastAPI:
@@ -37,7 +37,7 @@ def create_app() -> FastAPI:
         allow_headers=["Content-Type"],
     )
 
-    for module in (health, customers, laptops, agreements):
+    for module in (health, customers, laptops, agreements, guides):
         app.include_router(module.router, prefix="/api")
     return app
 

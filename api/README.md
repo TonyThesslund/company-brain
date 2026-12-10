@@ -4,7 +4,7 @@ Backend API (FastAPI). Runs on **LXC 2** behind Nginx and is the only service th
 
 | Path | Contents |
 |---|---|
-| `app/` | Application code: `main.py` (app setup), `config.py` (settings), `db.py` (connection pool), `routers/` (endpoints) |
+| `app/` | Application code: `main.py` (app setup), `config.py` (settings), `db.py` (connection pool), `models.py` (response models), `columns.py` (shared SQL column lists), `dates.py` (Helsinki date), `search.py` (search patterns), `routers/` (one file per endpoint group) |
 | `migrations/` | Database schema as plain SQL files (see [`migrations/README.md`](migrations/README.md)) |
 | `tests/` | API tests |
 
