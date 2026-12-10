@@ -1,0 +1,39 @@
+[project]
+name = "company-brain-api"
+version = "0.1.0"
+description = "Backend API for Company Brain"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "psycopg[binary]>=3.2",
+    "psycopg-pool>=3.2",
+    "pydantic-settings>=2.4",
+    # Time zone data for Europe/Helsinki (Windows has no system time zone database)
+    "tzdata>=2024.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.6",
+    "pytest>=8",
+    # Used by FastAPI's TestClient (Starlette prefers httpx2 over the older httpx)
+    "httpx2>=2.18",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

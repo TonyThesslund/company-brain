@@ -133,6 +133,7 @@ The issue suggested `TCK-0001`, `AGR-001` and `GUIDE-001`. The sample data alrea
 - **The database is the one place guides are maintained.** The spec asks for one place to keep the current version of each guide. The `.md` files in `data/guides/` are only seed data for the first import. After that, guides are edited in the database and the files are not kept in sync.
 - **One guide, several versions.** The same `guide_id` appears in several files (`GUIDE-101` has v1.0 archived, v2.0 published and v3.0 draft). Each version is its own row with a surrogate `id`, plus `UNIQUE (guide_id, version)`. A partial unique index allows at most one `published` version per `guide_id`.
 - **Guide sections** split each guide version at its `##` headings, so search results can point to a specific heading. The full Markdown is also kept in `guides.body_md`, so the client can render the whole guide without putting it back together.
+- **Links between guides are stored as app routes.** The guide files link to each other by file name, e.g. `[after-hours procedure](after-hours-support.md)`. Once guides live in the database there are no files, so the [import script](../scripts/README.md) rewrites each link to the target guide's route, e.g. `/guides/GUIDE-103`. The client already opens links starting with `/` inside the app. A link always points to the guide, not a specific version, so it opens the published version. A link to a guide file that doesn't exist stops the import.
 - **Agreement PDFs are stored in PostgreSQL as `bytea`.** The dataset is small (4 files, about 30 KB each), so everything lives in one database with one backup. The API container stays stateless and can be rebuilt without losing files.
 
 ## Tables
@@ -223,7 +224,7 @@ One row per guide **version**.
 | `effective_from` | `date` | nullable (drafts have none) | `2026-11-16` |
 | `effective_until` | `date` | nullable (open-ended) | `2026-11-15` |
 | `updated_on` | `date` | nullable (front matter `updated`) | `2026-11-19` |
-| `body_md` | `text` | NOT NULL, Markdown without front matter | |
+| `body_md` | `text` | NOT NULL, Markdown without front matter or the `# Title` line, with guide links as `/guides/{guide_id}` | |
 
 - `UNIQUE (guide_id, version)`
 - Partial unique index on `guide_id WHERE status = 'published'`, so each guide has at most one published version
@@ -368,8 +369,3 @@ SELECT * FROM guides WHERE status = 'published';
 ## Open questions
 
 - **RAG:** undecided. If it's added, embeddings would probably go on `guide_sections` (and possibly on extracted agreement text). The tables above don't need to change for that; it would only add columns or tables.
-- **Links between guides:** undecided. Guide Markdown links to other guides by file name, e.g. `[after-hours procedure](after-hours-support.md)` in the ticket handover guide. Once guides live in the database there are no files, so these links go nowhere. Possible fixes:
-  - The import script rewrites each link to the target guide's `guide_id` (e.g. `GUIDE-103`), and the client opens that guide when a link is clicked.
-  - The client recognises links ending in `.md` and looks up the matching guide itself.
-
-  This doesn't affect the tables. Decide it when the import script or the client's guide viewer is built.
