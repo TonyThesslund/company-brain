@@ -1,0 +1,12 @@
+.pdf-viewer {
+  margin-top: 16px;
+  overflow-x: auto;
+}
+
+.pdf-viewer .react-pdf__Page {
+  margin-bottom: 12px;
+}
+
+.pdf-viewer .react-pdf__Page__canvas {
+  display: block;
+}
