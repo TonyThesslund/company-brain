@@ -140,3 +140,52 @@ ul.list > li {
   color: #6b7280;
   background: #eceff3;
 }
+
+.guide-content h1,
+.guide-content h2,
+.guide-content h3 {
+  line-height: 1.3;
+}
+
+.guide-content h1 {
+  font-size: 22px;
+  margin-bottom: 8px;
+}
+
+.guide-content h2 {
+  font-size: 18px;
+  margin-top: 24px;
+}
+
+.guide-content h3 {
+  font-size: 16px;
+  margin-top: 20px;
+}
+
+.guide-content p {
+  line-height: 1.55;
+}
+
+.guide-content code {
+  background: #eceff3;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 90%;
+}
+
+.guide-content blockquote {
+  margin: 12px 0;
+  padding-left: 12px;
+  border-left: 3px solid #d9dee3;
+  color: #6b7280;
+}
+
+.guide-content table {
+  border-collapse: collapse;
+}
+
+.guide-content th,
+.guide-content td {
+  border: 1px solid #d9dee3;
+  padding: 6px 10px;
+}
