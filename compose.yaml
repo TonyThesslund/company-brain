@@ -1,0 +1,69 @@
+# Runs the whole stack locally: PostgreSQL, the API and the client.
+#
+#   docker compose up --build
+#
+# Then open http://localhost:5173 (client) and http://localhost:8000/api/docs (API docs).
+# Every start reloads the sample data from data/. Stop with Ctrl+C, or `docker compose down`.
+# This is for local development and demos only; the real deployment is described in
+# docs/architecture.md.
+
+name: company-brain
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: company_brain
+      POSTGRES_PASSWORD: change-me
+      POSTGRES_DB: company_brain
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U company_brain -d company_brain"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Runs once: creates the schema if needed, then (re)loads the sample data.
+  seed:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://company_brain:change-me@db:5432/company_brain
+    volumes:
+      - ./scripts:/app/scripts:ro
+      - ./data:/app/data:ro
+    command: >
+      sh -c "python /app/scripts/init_db.py migrations/001_initial_schema.sql
+      && python /app/scripts/import_sample_data.py --data-dir /app/data"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://company_brain:change-me@db:5432/company_brain
+      CORS_ORIGINS: http://localhost:5173
+    ports:
+      - "8000:8000"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+  client:
+    build: ./client
+    environment:
+      # The browser calls the API directly, so this is the address on your machine.
+      VITE_USE_MOCK: "false"
+      VITE_API_BASE_URL: http://localhost:8000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  db-data:
