@@ -6,12 +6,15 @@ from psycopg import Connection
 from psycopg.rows import DictRow, dict_row
 from psycopg_pool import ConnectionPool
 
+from app.dates import TIMEZONE
+
 
 def create_pool(database_url: str) -> ConnectionPool:
     """Create a connection pool. It is opened in the app's lifespan, not here."""
     return ConnectionPool(
         conninfo=database_url,
-        kwargs={"row_factory": dict_row},
+        # Timestamps come back in Helsinki time, e.g. 2026-11-20T17:30:00+02:00 (docs/api.md)
+        kwargs={"row_factory": dict_row, "options": f"-c timezone={TIMEZONE}"},
         min_size=1,
         max_size=10,
         open=False,

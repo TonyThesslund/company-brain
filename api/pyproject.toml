@@ -9,6 +9,8 @@ dependencies = [
     "psycopg[binary]>=3.2",
     "psycopg-pool>=3.2",
     "pydantic-settings>=2.4",
+    # Time zone data for Europe/Helsinki (Windows has no system time zone database)
+    "tzdata>=2024.1",
 ]
 
 [project.optional-dependencies]
