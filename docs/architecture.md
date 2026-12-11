@@ -27,9 +27,9 @@ All three containers need **static IPs**, because the desktop client is configur
 
 | Container | Hostname | IP | Listens on | Runs |
 |---|---|---|---|---|
-| LXC 1 | `TBD` | `TBD` | `80/tcp` | Nginx |
-| LXC 2 | `TBD` | `TBD` | `8000/tcp` | FastAPI (Uvicorn), systemd service |
-| LXC 3 | `TBD` | `TBD` | `5432/tcp` | PostgreSQL |
+| LXC 1 | `harri-lamp-28` | `10.0.3.128` | `80/tcp` | Nginx |
+| LXC 2 | `harri-lamp-29` | `10.0.3.129` | `8000/tcp` | FastAPI (Uvicorn), systemd service |
+| LXC 3 | `harri-lamp-30` | `10.0.3.130` | `5432/tcp` | PostgreSQL |
 
 > **TBD:** hostnames and IPs are placeholders until the infra owner confirms them. See [Open questions](#open-questions).
 
