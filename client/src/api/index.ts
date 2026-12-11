@@ -152,20 +152,20 @@ export async function ask(question: string): Promise<AskResponse> {
   if (isMockMode) {
     return {
       answer:
-        'LT-1042 belongs to Coral Bay Accounting. The Premium Support Agreement (AGR-001) is valid from 2026-01-01 to 2026-12-31 and includes a loan laptop. Outside regular hours the duty technician handles the request and logs a ticket.',
+        'LT-1042 belongs to West Quay Accounting. The Premium IT support agreement (AGR-002-2026B) is valid from 2026-10-01 to 2027-09-30 and includes a loan laptop. Outside regular hours the duty technician handles the request and logs a ticket.',
       sources: [
         { type: 'laptop', id: 'LT-1042', label: 'Laptop LT-1042', link: '/laptops/LT-1042' },
         {
           type: 'agreement',
-          id: 'AGR-001',
-          label: 'Premium Support Agreement (AGR-001)',
-          link: '/agreements/AGR-001',
+          id: 'AGR-002-2026B',
+          label: 'Premium IT support (AGR-002-2026B)',
+          link: '/agreements/AGR-002-2026B',
         },
         {
           type: 'guide',
-          id: 'G-001',
-          label: 'Guide: After-hours support (version 3)',
-          link: '/guides/G-001',
+          id: 'GUIDE-103',
+          label: 'Guide: After-hours support (version 1.0)',
+          link: '/guides/GUIDE-103',
         },
       ],
     }
