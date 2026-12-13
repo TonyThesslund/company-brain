@@ -1,0 +1,129 @@
+
+name: Company Brain Deploy
+
+"on":
+  workflow_run:
+    workflows:
+      - Company Brain CI
+    branches:
+      - main
+    types:
+      - completed
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy production
+    runs-on: ubuntu-latest
+
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
+
+    steps:
+      - name: Checkout deployed commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Install SSH tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y sshpass
+
+      - name: Configure SSH known hosts
+        env:
+          API_KNOWN_HOSTS: ${{ vars.API_KNOWN_HOSTS }}
+          NGINX_KNOWN_HOSTS: ${{ vars.NGINX_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+
+          test -n "$API_KNOWN_HOSTS"
+          test -n "$NGINX_KNOWN_HOSTS"
+
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$API_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$NGINX_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy API to LXC2
+        env:
+          SSHPASS: ${{ secrets.CONTAINER_PW }}
+          API_SSH_PORT: ${{ vars.API_SSH_PORT }}
+          DEPLOY_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+
+          test -n "$SSHPASS"
+          test -n "$API_SSH_PORT"
+          test -n "$DEPLOY_COMMIT"
+
+          sshpass -e ssh \
+            -p "$API_SSH_PORT" \
+            -o StrictHostKeyChecking=yes \
+            root@vamk.net \
+            "bash /opt/company-brain/deploy/api/deploy.sh '$DEPLOY_COMMIT'"
+
+      - name: Deploy Nginx to LXC1 when needed
+        env:
+          SSHPASS: ${{ secrets.CONTAINER_PW }}
+          NGINX_SSH_PORT: ${{ vars.NGINX_SSH_PORT }}
+          DEPLOY_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          FORCE_NGINX: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -euo pipefail
+
+          test -n "$SSHPASS"
+          test -n "$NGINX_SSH_PORT"
+          test -n "$DEPLOY_COMMIT"
+
+          sshpass -e ssh \
+            -p "$NGINX_SSH_PORT" \
+            -o StrictHostKeyChecking=yes \
+            root@vamk.net \
+            "bash -s -- '$DEPLOY_COMMIT' '$FORCE_NGINX'" <<'REMOTE_SCRIPT'
+          set -euo pipefail
+
+          COMMIT="$1"
+          FORCE_NGINX="$2"
+          REPO="/opt/company-brain"
+
+          if [[ ! -d "$REPO/.git" ]]; then
+              git clone https://github.com/TonyThesslund/company-brain.git "$REPO"
+          fi
+
+          git -C "$REPO" fetch --prune origin main
+          git -C "$REPO" cat-file -e "$COMMIT^{commit}"
+
+          LAST_DEPLOYED=""
+          if [[ -f /var/lib/company-brain/nginx-deployed-commit ]]; then
+              LAST_DEPLOYED="$(cat /var/lib/company-brain/nginx-deployed-commit)"
+          fi
+
+          if [[ "$FORCE_NGINX" == "true" ]] ||
+             [[ -z "$LAST_DEPLOYED" ]] ||
+             ! git -C "$REPO" diff --quiet \
+                 "$LAST_DEPLOYED" "$COMMIT" -- deploy/nginx/; then
+
+              echo "Deploying Nginx configuration."
+              bash "$REPO/deploy/nginx/deploy.sh" "$COMMIT"
+          else
+              echo "No Nginx changes. Skipping Nginx deployment."
+          fi
+          REMOTE_SCRIPT

@@ -1,2 +1,6 @@
 # Python bytecode (anywhere in the repo, e.g. scripts/)
 __pycache__/
+# Python packaging output
+api/build/
+api/dist/
+api/*.egg-info/
