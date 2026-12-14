@@ -1,53 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { searchCustomers, searchLaptops } from '../api'
+import { useKeyedRequest } from '../hooks/useKeyedRequest'
 import { laptopStatusLabel } from '../labels'
-import type { Customer, LaptopWithCustomer } from '../types/api'
+
+async function searchAll(query: string) {
+  const [customers, laptops] = await Promise.all([searchCustomers(query), searchLaptops(query)])
+  return { customers, laptops }
+}
 
 export default function SearchPage() {
   const [query, setQuery] = useState('')
-  const [customers, setCustomers] = useState<Customer[]>([])
-  const [laptops, setLaptops] = useState<LaptopWithCustomer[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const trimmed = query.trim()
-
-    if (trimmed.length === 0) {
-      setCustomers([])
-      setLaptops([])
-      setError(null)
-      setLoading(false)
-      return
-    }
-
-    let cancelled = false
-    setLoading(true)
-
-    const timer = setTimeout(() => {
-      Promise.all([searchCustomers(trimmed), searchLaptops(trimmed)])
-        .then(([foundCustomers, foundLaptops]) => {
-          if (cancelled) return
-          setCustomers(foundCustomers)
-          setLaptops(foundLaptops)
-          setError(null)
-        })
-        .catch((cause: unknown) => {
-          if (cancelled) return
-          setError(cause instanceof Error ? cause.message : 'Search failed')
-        })
-        .finally(() => {
-          if (!cancelled) setLoading(false)
-        })
-    }, 250)
-
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
-  }, [query])
-
+  const trimmed = query.trim()
+  // An empty query sends no request and shows no results.
+  const { data, error, loading } = useKeyedRequest(trimmed === '' ? null : trimmed, searchAll, {
+    delayMs: 250,
+    fallbackError: 'Search failed',
+  })
+  const customers = data?.customers ?? []
+  const laptops = data?.laptops ?? []
   const hasResults = customers.length > 0 || laptops.length > 0
 
   return (
@@ -65,7 +36,7 @@ export default function SearchPage() {
       {loading && <p>Searching...</p>}
       {error && <p className="error">Could not search: {error}</p>}
 
-      {!loading && !error && query.trim() !== '' && !hasResults && (
+      {!loading && !error && trimmed !== '' && !hasResults && (
         <p>No customers or laptops match that search.</p>
       )}
 

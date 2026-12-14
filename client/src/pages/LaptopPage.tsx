@@ -1,46 +1,26 @@
-import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getLaptop, getLaptopTickets } from '../api'
 import TicketList from '../components/TicketList'
+import { useKeyedRequest } from '../hooks/useKeyedRequest'
 import { laptopStatusLabel } from '../labels'
-import type { LaptopWithCustomer, Ticket } from '../types/api'
+import type { DeviceId } from '../types/api'
+
+async function loadLaptop(deviceId: DeviceId) {
+  const [laptop, tickets] = await Promise.all([getLaptop(deviceId), getLaptopTickets(deviceId)])
+  return { laptop, tickets }
+}
 
 export default function LaptopPage() {
   const { deviceId } = useParams<{ deviceId: string }>()
-  const [laptop, setLaptop] = useState<LaptopWithCustomer | null>(null)
-  const [tickets, setTickets] = useState<Ticket[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!deviceId) return
-
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-
-    Promise.all([getLaptop(deviceId), getLaptopTickets(deviceId)])
-      .then(([foundLaptop, foundTickets]) => {
-        if (cancelled) return
-        setLaptop(foundLaptop)
-        setTickets(foundTickets)
-      })
-      .catch((cause: unknown) => {
-        if (cancelled) return
-        setError(cause instanceof Error ? cause.message : 'Could not load the laptop')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [deviceId])
+  const { data, error, loading } = useKeyedRequest(deviceId, loadLaptop, {
+    fallbackError: 'Could not load the laptop',
+  })
 
   if (loading) return <p>Loading...</p>
   if (error) return <p className="error">{error}</p>
-  if (!laptop) return <p>No laptop found with ID {deviceId}.</p>
+  if (!data) return <p>No laptop found with ID {deviceId}.</p>
+
+  const { laptop, tickets } = data
 
   return (
     <div>

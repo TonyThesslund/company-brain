@@ -1,39 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { searchGuides } from '../api'
-import type { GuideSummary } from '../types/api'
+import { useKeyedRequest } from '../hooks/useKeyedRequest'
 
 export default function GuidesPage() {
   const [query, setQuery] = useState('')
-  const [guides, setGuides] = useState<GuideSummary[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-
-    const timer = setTimeout(() => {
-      searchGuides(query.trim())
-        .then((found) => {
-          if (cancelled) return
-          setGuides(found)
-          setError(null)
-        })
-        .catch((cause: unknown) => {
-          if (cancelled) return
-          setError(cause instanceof Error ? cause.message : 'Could not load guides')
-        })
-        .finally(() => {
-          if (!cancelled) setLoading(false)
-        })
-    }, 250)
-
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
-  }, [query])
+  const { data, error, loading } = useKeyedRequest(query.trim(), searchGuides, {
+    delayMs: 250,
+    fallbackError: 'Could not load guides',
+  })
+  const guides = data ?? []
 
   return (
     <div>

@@ -1,0 +1,5 @@
+
+# Production database migrations confirmed as applied.
+# Add a migration filename only AFTER manually applying it to production.
+
+001_initial_schema.sql

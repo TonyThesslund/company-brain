@@ -1,56 +1,32 @@
-import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getCustomer, getCustomerAgreements, getCustomerLaptops, getCustomerTickets } from '../api'
 import AgreementList from '../components/AgreementList'
 import TicketList from '../components/TicketList'
+import { useKeyedRequest } from '../hooks/useKeyedRequest'
 import { laptopStatusLabel } from '../labels'
-import type { Agreement, Customer, Laptop, Ticket } from '../types/api'
+import type { CustomerId } from '../types/api'
+
+async function loadCustomer(customerId: CustomerId) {
+  const [customer, laptops, agreements, tickets] = await Promise.all([
+    getCustomer(customerId),
+    getCustomerLaptops(customerId),
+    getCustomerAgreements(customerId),
+    getCustomerTickets(customerId),
+  ])
+  return { customer, laptops, agreements, tickets }
+}
 
 export default function CustomerPage() {
   const { customerId } = useParams<{ customerId: string }>()
-  const [customer, setCustomer] = useState<Customer | null>(null)
-  const [laptops, setLaptops] = useState<Laptop[]>([])
-  const [agreements, setAgreements] = useState<Agreement[]>([])
-  const [tickets, setTickets] = useState<Ticket[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!customerId) return
-
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-
-    Promise.all([
-      getCustomer(customerId),
-      getCustomerLaptops(customerId),
-      getCustomerAgreements(customerId),
-      getCustomerTickets(customerId),
-    ])
-      .then(([foundCustomer, foundLaptops, foundAgreements, foundTickets]) => {
-        if (cancelled) return
-        setCustomer(foundCustomer)
-        setLaptops(foundLaptops)
-        setAgreements(foundAgreements)
-        setTickets(foundTickets)
-      })
-      .catch((cause: unknown) => {
-        if (cancelled) return
-        setError(cause instanceof Error ? cause.message : 'Could not load the customer')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [customerId])
+  const { data, error, loading } = useKeyedRequest(customerId, loadCustomer, {
+    fallbackError: 'Could not load the customer',
+  })
 
   if (loading) return <p>Loading...</p>
   if (error) return <p className="error">{error}</p>
-  if (!customer) return <p>No customer found with ID {customerId}.</p>
+  if (!data) return <p>No customer found with ID {customerId}.</p>
+
+  const { customer, laptops, agreements, tickets } = data
 
   return (
     <div>

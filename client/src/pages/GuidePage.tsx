@@ -1,39 +1,15 @@
-import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getGuide } from '../api'
 import MarkdownContent from '../components/MarkdownContent'
-import type { Guide } from '../types/api'
+import { useKeyedRequest } from '../hooks/useKeyedRequest'
 
 export default function GuidePage() {
   const { guideId } = useParams<{ guideId: string }>()
-  const [guide, setGuide] = useState<Guide | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!guideId) return
-
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-
-    getGuide(guideId)
-      .then((found) => {
-        if (!cancelled) setGuide(found)
-      })
-      .catch((cause: unknown) => {
-        if (cancelled) return
-        setGuide(null)
-        setError(cause instanceof Error ? cause.message : 'Could not load the guide')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [guideId])
+  const {
+    data: guide,
+    error,
+    loading,
+  } = useKeyedRequest(guideId, getGuide, { fallbackError: 'Could not load the guide' })
 
   if (loading) return <p>Loading...</p>
 
