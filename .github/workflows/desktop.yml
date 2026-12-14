@@ -1,0 +1,117 @@
+name: Company Brain Desktop
+
+# Builds the Tauri desktop app for Windows, Linux and macOS.
+# - On a version tag (v*): publishes the packages to a draft GitHub Release.
+# - By hand (Actions tab -> Run workflow): uploads the packages as workflow artifacts only.
+# See client/README.md, "Desktop releases".
+
+"on":
+  push:
+    tags:
+      - "v*"
+
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Desktop - ${{ matrix.name }}
+    runs-on: ${{ matrix.platform }}
+
+    strategy:
+      # Let the other platforms finish if one fails
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            platform: windows-latest
+            args: ""
+            rust-targets: ""
+          - name: Linux
+            platform: ubuntu-22.04
+            args: ""
+            rust-targets: ""
+          - name: macOS
+            platform: macos-latest
+            # One app for both Apple Silicon and Intel Macs
+            args: --target universal-apple-darwin
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Check the app version matches the tag
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./client/src-tauri/tauri.conf.json').version")"
+          if [[ "${GITHUB_REF_NAME}" != "v${VERSION}" ]]; then
+              echo "Tag ${GITHUB_REF_NAME} doesn't match version ${VERSION} in client/src-tauri/tauri.conf.json."
+              echo "Set the version to ${GITHUB_REF_NAME#v}, commit, and tag that commit."
+              exit 1
+          fi
+
+      - name: Install Linux build dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-targets }}
+
+      - name: Cache Rust build
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: client/src-tauri -> target
+
+      - name: Install client dependencies
+        working-directory: client
+        run: npm ci
+
+      - name: Build desktop app
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The desktop app calls the deployed API through Nginx
+          VITE_USE_MOCK: "false"
+          VITE_API_BASE_URL: http://vamk.net:33028
+        with:
+          projectPath: client
+          args: ${{ matrix.args }}
+          # Only a tag creates a Release. Without tagName, the action only builds.
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          releaseName: Company Brain __VERSION__
+          releaseBody: |
+            Desktop app for Company Brain, built against http://vamk.net:33028.
+
+            The packages aren't signed. See client/README.md, "Desktop releases", for how to get past the warnings on Windows and macOS.
+          releaseDraft: true
+          prerelease: false
+
+      - name: Upload packages as workflow artifacts
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: company-brain-${{ matrix.name }}
+          path: |
+            client/src-tauri/target/release/bundle/
+            client/src-tauri/target/*/release/bundle/
+          if-no-files-found: error
