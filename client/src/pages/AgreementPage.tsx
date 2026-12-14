@@ -1,40 +1,16 @@
-import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { agreementPdfUrl, getAgreement } from '../api'
 import PdfViewer from '../components/PdfViewer'
 import { loanCoverageLabel, validityLabel } from '../labels'
-import type { Agreement } from '../types/api'
+import { useKeyedRequest } from '../hooks/useKeyedRequest'
 
 export default function AgreementPage() {
   const { agreementId } = useParams<{ agreementId: string }>()
-  const [agreement, setAgreement] = useState<Agreement | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!agreementId) return
-
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-
-    getAgreement(agreementId)
-      .then((found) => {
-        if (!cancelled) setAgreement(found)
-      })
-      .catch((cause: unknown) => {
-        if (cancelled) return
-        setAgreement(null)
-        setError(cause instanceof Error ? cause.message : 'Could not load the agreement')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [agreementId])
+  const {
+    data: agreement,
+    error,
+    loading,
+  } = useKeyedRequest(agreementId, getAgreement, { fallbackError: 'Could not load the agreement' })
 
   if (loading) return <p>Loading...</p>
 
