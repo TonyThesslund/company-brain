@@ -6,7 +6,7 @@ How the deployed Company Brain system fits together. The infra work in [`deploy/
 
 ```mermaid
 flowchart LR
-    client["Desktop client<br/>(Tauri)"]
+    client["Client<br/>(Tauri desktop app<br/>or web browser)"]
 
     subgraph proxmox["Proxmox host"]
         nginx["LXC 1: Nginx<br/>reverse proxy<br/>:80"]
@@ -14,19 +14,19 @@ flowchart LR
         db[("LXC 3: PostgreSQL<br/>:5432")]
     end
 
-    client -- "HTTP :80<br/>/api/..." --> nginx
+    client -- "HTTP :80<br/>web app and /api/..." --> nginx
     nginx -- "HTTP :8000" --> api
     api -- "SQL :5432" --> db
 ```
 
-- The **desktop client only talks to Nginx**, on port 80.
-- **Nginx proxies `/api/...` to FastAPI** on port 8000. Nothing else is served.
+- The client runs as a **Tauri desktop app** or as a **web app in a browser**. Both are the same React code, built with different settings (see [`client/README.md`](../client/README.md)), and both **only talk to Nginx**, on port 80.
+- **Nginx proxies `/api/...` to FastAPI** on port 8000, and serves the web app's static files for every other path.
 - **Only FastAPI talks to PostgreSQL**, on port 5432. The database cannot be accessed directly from the client or Nginx.
 - Internal container traffic is restricted using firewall rules and service-level access controls.
 
 ## Containers
 
-All three containers have static IP addresses. The desktop client is configured with Nginx's address, and Nginx and the API use each other's addresses.
+All three containers have static IP addresses. The desktop app is configured with Nginx's address, the web app uses the address it was loaded from, and Nginx and the API use each other's addresses.
 
 | Container | Hostname | IP | Listens on | Runs |
 |---|---|---|---|---|
@@ -52,9 +52,9 @@ The intended application entry point is Nginx on LXC 1.
 
 ## Request flow
 
-1. The client sends a request to `http://10.0.3.128/api/...`. The base URL is a setting in the client, not hard-coded.
+1. The client sends a request to `/api/...` on Nginx. The desktop app uses the base URL it was built or configured with (e.g. `http://vamk.net:33028`). The web app uses an empty base URL, so it calls `/api/...` on the address it was loaded from and needs no CORS.
 2. Nginx forwards any path under `/api/` to `http://10.0.3.129:8000`, with the path unchanged, so FastAPI's routes start with `/api`. The exact routes are defined in the API contract (#7).
-3. Any other path returns `404` from Nginx.
+3. Any other path is served from the web app's build in `/var/www/company-brain` on LXC 1. Paths that aren't files return `index.html`, so links like `/laptops/LT-1042` work in the browser (see [`deploy/nginx/README.md`](../deploy/nginx/README.md)).
 4. FastAPI queries PostgreSQL at `10.0.3.130:5432` and returns JSON. For agreement PDFs it returns the file itself (`application/pdf`).
 
 ## Network access (firewall rules)
@@ -128,7 +128,7 @@ Backups only need to cover LXC 3, e.g. a scheduled `pg_dump`.
 
 The client talks to Nginx over plain **HTTP on port 80** for now. Traffic between the client and Nginx isn't encrypted, so anyone on the same network can read it.
 
-**Planned:** move Nginx to HTTPS on port 443, with port 80 redirecting to it. This needs a certificate the desktop client trusts (from a self-signed or internal CA). The internal hops (Nginx → API → database) stay on the Proxmox network and are out of scope for TLS.
+**Planned:** move Nginx to HTTPS on port 443, with port 80 redirecting to it. This needs a certificate the desktop app and browsers trust (from a self-signed or internal CA). The internal hops (Nginx → API → database) stay on the Proxmox network and are out of scope for TLS.
 
 ### Authentication
 
@@ -145,5 +145,5 @@ Either option should come after [HTTPS](#transport-http-now-https-later). Over p
 
 ## Open questions
 
-- **HTTPS certificate:** self-signed or internal CA, and how the desktop client is made to trust it.
+- **HTTPS certificate:** self-signed or internal CA, and how the desktop app and browsers are made to trust it.
 - **External web forwarding:** confirm whether the school's forwarding of ports `33029` and `33030` is necessary. The intended architecture exposes the application through Nginx on LXC 1 only; the API and database should not be directly exposed to external clients.

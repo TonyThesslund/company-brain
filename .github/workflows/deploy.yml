@@ -127,3 +127,89 @@ jobs:
               echo "No Nginx changes. Skipping Nginx deployment."
           fi
           REMOTE_SCRIPT
+
+      # Runs after the Nginx step: on the first deploy, the config that
+      # serves /var/www/company-brain must be live before the check below.
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Build web client
+        working-directory: client
+        env:
+          VITE_USE_MOCK: "false"
+          # Empty: the web app calls /api/... on its own origin through Nginx
+          VITE_API_BASE_URL: ""
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy web client to LXC1
+        env:
+          SSHPASS: ${{ secrets.CONTAINER_PW }}
+          NGINX_SSH_PORT: ${{ vars.NGINX_SSH_PORT }}
+          DEPLOY_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+
+          test -n "$SSHPASS"
+          test -n "$NGINX_SSH_PORT"
+          test -n "$DEPLOY_COMMIT"
+
+          RELEASE="/var/www/company-brain-releases/$DEPLOY_COMMIT"
+
+          # Upload the build into its own release directory.
+          tar -C client/dist -czf - . | sshpass -e ssh \
+            -p "$NGINX_SSH_PORT" \
+            -o StrictHostKeyChecking=yes \
+            root@vamk.net \
+            "rm -rf '$RELEASE' && mkdir -p '$RELEASE' && tar -C '$RELEASE' --no-same-owner -xzf -"
+
+          # Switch to it, check it, and roll back if the check fails.
+          sshpass -e ssh \
+            -p "$NGINX_SSH_PORT" \
+            -o StrictHostKeyChecking=yes \
+            root@vamk.net \
+            "bash -s -- '$DEPLOY_COMMIT'" <<'REMOTE_SCRIPT'
+          set -euo pipefail
+
+          COMMIT="$1"
+          RELEASES="/var/www/company-brain-releases"
+          CURRENT="/var/www/company-brain"
+          # Empty on the first deploy, when there's no symlink yet.
+          PREVIOUS="$(readlink "$CURRENT" 2>/dev/null || true)"
+
+          # Swap the symlink atomically, so a half-switched release is never served.
+          switch_to() {
+              ln -sfn "$1" "$CURRENT.tmp"
+              mv -Tf "$CURRENT.tmp" "$CURRENT"
+          }
+
+          # Read the whole response before grepping: with pipefail, `curl | grep -q`
+          # can fail when grep exits early and curl gets SIGPIPE.
+          response_has() {
+              local body
+              body="$(curl -fsS --max-time 5 "http://127.0.0.1$1")" || return 1
+              grep -qF -- "$2" <<< "$body"
+          }
+
+          switch_to "$RELEASES/$COMMIT"
+
+          if response_has / '<div id="root">' &&
+             response_has /laptops/LT-1042 '<div id="root">' &&
+             response_has /api/health '"status":"ok"'; then
+              echo "Web client deployed: $COMMIT"
+          else
+              echo "Web client check failed. Rolling back."
+              if [[ -n "$PREVIOUS" && "$PREVIOUS" != "$RELEASES/$COMMIT" ]]; then
+                  switch_to "$PREVIOUS"
+              fi
+              exit 1
+          fi
+
+          # Keep the 3 newest releases.
+          ls -1dt "$RELEASES"/*/ | tail -n +4 | xargs -r rm -rf
+          REMOTE_SCRIPT

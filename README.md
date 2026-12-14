@@ -19,12 +19,15 @@ A support technician can:
 ## Architecture
 
 ```
-Client (desktop) ──HTTP───> LXC 1: Nginx ──HTTP──> LXC 2: Backend API ──SQL──> LXC 3: PostgreSQL
-                            reverse proxy          FastAPI                    records, guides,
+Client (desktop  ──HTTP───> LXC 1: Nginx ──HTTP──> LXC 2: Backend API ──SQL──> LXC 3: PostgreSQL
+ or browser)                reverse proxy,         FastAPI                    records, guides,
+                            web app files
                                                                               agreement PDFs
 ```
 
 The server-side system runs on three Proxmox LXC containers. The client talks only to Nginx, and only the API talks to the database.
+
+The client runs as a Tauri desktop app or in a browser. The deployed web app is at http://vamk.net:33028/ and the API documentation at http://vamk.net:33028/api/docs.
 
 ## Tech stack
 
@@ -42,7 +45,7 @@ The server-side system runs on three Proxmox LXC containers. The client talks on
 | Directory | Contents |
 |---|---|
 | `api/` | Backend API |
-| `client/` | Desktop client |
+| `client/` | Client: Tauri desktop app and web app |
 | `data/` | Sample data, agreement PDFs and seed guides |
 | `deploy/` | Deployment configuration for the three containers |
 | `docs/` | Architecture, API contract and data model |
